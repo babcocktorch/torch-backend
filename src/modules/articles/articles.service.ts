@@ -2,6 +2,8 @@ import prisma from "../../config/database";
 import { sanityClient, ARTICLES_QUERY } from "../../config/sanity";
 import { SanityArticle, SyncResult } from "./articles.types";
 
+const MOST_READ_WINDOW_DAYS = 7;
+
 export class ArticlesService {
   /**
    * Fetch articles from Sanity and sync to database
@@ -19,8 +21,7 @@ export class ArticlesService {
         where: { sanityId: sanityArticle._id },
       });
 
-      // Use 'let' for variables we may derive or reassign
-      let type = (sanityArticle.articleType || "Post").toLowerCase(); // lowercase for API response
+      const type = (sanityArticle.articleType || "Post").toLowerCase();
 
       if (!existingArticle) {
         // Create new article
@@ -96,69 +97,34 @@ export class ArticlesService {
   }
 
   /**
-   * List all articles (admin view)
+   * Public articles with their read count over the trailing window.
+   * Powers the Most Read rails; reads older than the window are ignored so
+   * the list reflects what people are reading now, not all-time totals.
    */
   async listArticlesByReadCount() {
+    const since = new Date(Date.now() - MOST_READ_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
     const articles = await prisma.article.findMany({
-      where: {
-        visibility: "public",
-      },
-      include: {
+      where: { visibility: "public" },
+      select: {
+        id: true,
+        sanityId: true,
+        title: true,
+        slug: true,
+        author: true,
+        type: true,
+        isEditorsPick: true,
+        isFeaturedOpinion: true,
+        lastSyncedAt: true,
         _count: {
-          select: { reads: true },
-        },
-        reactions: {
-          select: { reactionType: true },
-        },
-      },
-      orderBy: {
-        reads: {
-          _count: "desc",
+          select: { reads: { where: { readAt: { gte: since } } } },
         },
       },
     });
 
-    return articles.map((articles: any) => {
-      const upvotes = articles.reactions.filter(
-        (r: any) => r.reactionType === "upvote",
-      ).length;
-      const downvotes = articles.reactions.filter(
-        (r: any) => r.reactionType === "downvote",
-      ).length;
-      const totalReactions = upvotes + downvotes;
-
-      const agreePct =
-        totalReactions > 0 ? Math.round((upvotes / totalReactions) * 100) : 50;
-      const disagreePct = totalReactions > 0 ? 100 - agreePct : 50;
-
-      const maxReactions = Math.max(upvotes, downvotes);
-      const minReactions = Math.min(upvotes, downvotes);
-      const balance = maxReactions > 0 ? minReactions / maxReactions : 0;
-
-      // Controversial score gives primary weight to a 50/50 balance of high reactions,
-      // and secondary weight to pure reaction volume if balance is low.
-      const controversialScore =
-        balance * totalReactions + totalReactions * 0.001;
-
-      return {
-        id: articles.id,
-        sanityId: articles.sanityId,
-        title: articles.title,
-        slug: articles.slug,
-        author: articles.author,
-        type: articles.type,
-        visibility: articles.visibility,
-        isEditorsPick: articles.isEditorsPick,
-        isFeaturedOpinion: articles.isFeaturedOpinion,
-        lastSyncedAt: articles.lastSyncedAt,
-        readCount: articles._count.reads,
-        upvotes,
-        downvotes,
-        agreePct,
-        disagreePct,
-        controversialScore,
-      };
-    });
+    return articles
+      .map(({ _count, ...article }) => ({ ...article, readCount: _count.reads }))
+      .sort((a, b) => b.readCount - a.readCount);
   }
 
   /**
@@ -225,12 +191,6 @@ export class ArticlesService {
           });
         }
       }
-
-      // Unset previous editor's pick
-      // await tx.article.updateMany({
-      //   where: { isEditorsPick: true },
-      //   data: { isEditorsPick: false },
-      // });
 
       // Set new editor's pick
       return tx.article.update({
