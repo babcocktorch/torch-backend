@@ -39,9 +39,8 @@ export class ArticlesController {
   }
 
   /**
-   * GET /admin/articles
-   * OrderBy readcount
-   * List all public articles 
+   * GET /articles/sort
+   * Public articles ordered by reads over the last 7 days
    */
   async listArticlesByReadCount(req: Request, res: Response) {
     try {
