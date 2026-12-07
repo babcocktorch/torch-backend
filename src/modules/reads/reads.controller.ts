@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { ReadsService } from './reads.service'; 
 import { ResponseUtil } from '../../utils/response.util'; 
 import { getClientIp } from '../../utils/ip.util';
+import { isBot } from '../../utils/bot.util';
 
 const readsService = new ReadsService();
 
@@ -10,6 +11,11 @@ export class ReadsController {
     try {
       const { slug } = req.params as { slug: string };
       const ipAddress = getClientIp(req);
+
+      // Crawlers would otherwise dominate Most Read; drop them silently.
+      if (isBot(req.get('user-agent'))) {
+        return ResponseUtil.success(res, { tracked: false, message: 'Ignored' }, 200);
+      }
 
       const result = await readsService.trackRead(slug, ipAddress);
       return ResponseUtil.success(res, result, 201);
