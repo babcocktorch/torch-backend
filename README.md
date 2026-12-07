@@ -429,7 +429,7 @@ Get all public articles for frontend.
 
 ---
 
-### 12.1. Get Public Articles (sorted by readcount)
+### 12.1. Get Public Articles (sorted by reads in the last 7 days)
 
 **GET** `/articles/sort`
 
@@ -447,18 +447,17 @@ Get all public articles for frontend.
         "slug": "article-slug",
         "author": "John Doe",
         "type": "post",
-        "isPost": true,
-        "visibility": "public",
         "isEditorsPick": true,
+        "isFeaturedOpinion": false,
         "lastSyncedAt": "2026-01-04T10:00:00Z",
-        "readCount": 7000000
+        "readCount": 42
       }
     ]
   }
 }
 ```
 
-**Notes:** Only returns `visibility === "public"` articles
+**Notes:** Only returns `visibility === "public"` articles. `readCount` counts reads from the trailing 7 days only, so the ranking reflects what is being read now. Reads from crawler user agents are not recorded, and the same IP is counted at most once per article per 24 hours.
 
 ---
 
@@ -570,133 +569,6 @@ Authorization: Bearer <token>
 
 - `404` - Article not found
 - `401` - Authorization required
-
----
-
-### 16. Add/Update Reaction
-
-**Endpoint:** `POST /reactions/:slug/react`  
-**Access:** Public  
-**Purpose:** Add or update reaction to an article
-
-**Request Body:**
-
-```json
-{
-  "reactionType": "upvote"
-}
-```
-
-**Valid Reaction Types:**
-
-- `upvote`
-- `downvote`
-
-**Success Response (201):**
-
-```json
-{
-  "success": true,
-  "data": {
-    "reactions": {
-      "upvote": 44,
-      "downvote": 23
-    },
-    "total": 67,
-    "userReaction": "upvote"
-  }
-}
-```
-
-**Response Fields:**
-
-- `reactions` - Count for each reaction type
-- `total` - Total number of reactions
-- `userReaction` - Current user's reaction (null if none)
-
-**Business Rules:**
-
-- IP-based identification (automatically extracted)
-- Upsert behavior: Creates new or updates existing reaction
-- One reaction per IP per article
-- User can change reaction by submitting different type
-- Only works on public articles
-
-**Error Responses:**
-
-- `400` - Reaction type is required
-- `400` - Invalid reaction type (must be: upvote, downvote)
-- `400` - Cannot react to non-public articles
-- `404` - Article not found
-
----
-
-### 17. Remove Reaction
-
-**Endpoint:** `DELETE /reactions/:slug/react`  
-**Access:** Public  
-**Purpose:** Remove user's reaction from an article
-
-**Success Response (200):**
-
-```json
-{
-  "success": true,
-  "data": {
-    "reactions": {
-      "upvote": 44,
-      "downvote": 23
-    },
-    "total": 67,
-    "userReaction": null
-  }
-}
-```
-
-**Business Rules:**
-
-- Removes reaction based on user's IP address
-- Returns updated reaction counts
-- Silently succeeds even if user had no reaction
-
-**Error Responses:**
-
-- `404` - Article not found
-
----
-
-### 18. Get Article Reactions
-
-**Endpoint:** `GET /reactions/:slug/reactions`  
-**Access:** Public  
-**Purpose:** Get reaction counts for an article
-
-**Success Response (200):**
-
-```json
-{
-  "success": true,
-  "data": {
-    "reactions": {
-      "upvote": 45,
-      "downvote": 23
-    },
-    "total": 67,
-    "userReaction": "upvote"
-  }
-}
-```
-
-**Business Rules:**
-
-- Returns counts even if no reactions exist (all counts will be 0)
-- Shows current user's reaction based on IP
-- Only works on public articles
-
-**Error Responses:**
-
-- `400` - Cannot get reactions for non-public articles
-- `404` - Article not found
 
 ---
 
@@ -1241,7 +1113,7 @@ All endpoints follow this structure:
 
 ### Prerequisites
 
-- Node.js 18+
+- Bun 1.2+
 - PostgreSQL 14+
 - Sanity CMS project
 
@@ -1249,21 +1121,21 @@ All endpoints follow this structure:
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Configure environment
 cp .env.example .env
 # Edit .env with your values
 
 # Run migrations
-npx prisma migrate dev
-npx prisma generate
+bunx prisma migrate dev
+bunx prisma generate
 
 # Seed admin allowlist
-npm run prisma:seed
+bun run prisma:seed
 
 # Start server
-npm run dev
+bun run dev
 ```
 
 ### Environment Variables
