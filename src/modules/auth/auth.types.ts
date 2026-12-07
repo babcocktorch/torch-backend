@@ -17,8 +17,3 @@ export interface AuthResponse {
   };
 }
 
-export interface AdminProfile {
-  id: string;
-  email: string;
-  name: string | null;
-}
