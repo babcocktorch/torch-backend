@@ -1,16 +1,14 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "module": "commonjs",
-    "outDir": "./dist",
+    "module": "nodenext",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "moduleResolution": "node",
-    "typeRoots": ["./node_modules/@types", "./src/types"]
+    "moduleResolution": "nodenext"
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*", "api/**/*", "prisma/**/*.ts"],
+  "exclude": ["node_modules", "prisma/generated"]
 }
