@@ -6,20 +6,22 @@ export const sanityClient = createClient({
   dataset: env.SANITY_DATASET,
   apiVersion: env.SANITY_API_VERSION,
   token: env.SANITY_TOKEN,
-  useCdn: false, // Use CDN for production, false for real-time data
+  useCdn: false,
 });
 
-/**
- * GROQ query to fetch articles from Sanity
- * Adjust fields based on your Sanity schema
- */
+/** Every post, for syncing visibility and editor flags into Postgres. */
 export const ARTICLES_QUERY = `
   *[_type == "Post"] 
   | order(_createdAt desc) 
   [0...1000] {
     _id,
     title,
-    articleType,
+    // "Opinion" for the Opinions section, "Post" for everything else.
+    // Falls back to the legacy articleType for posts not yet migrated.
+    "articleType": select(
+      coalesce(section, select(articleType == "Opinion" => "opinions", "other")) == "opinions" => "Opinion",
+      "Post"
+    ),
     "slug": slug.current,
     "authors": authors[]->{
       name
