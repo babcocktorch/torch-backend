@@ -14,35 +14,6 @@ export interface SanityArticle {
   _updatedAt: string;
 }
 
-// Database article structure
-export interface Article {
-  id: string;
-  sanityId: string;
-  title: string;
-  slug: string;
-  author: string | null;
-  type: string;
-  visibility: "public" | "private";
-  isEditorsPick: boolean;
-  isFeaturedOpinion: boolean;
-  lastSyncedAt: Date;
-  createdAt: Date;
-}
-
-// Admin list response
-export interface ArticleListItem {
-  id: string;
-  sanityId: string;
-  title: string;
-  slug: string;
-  author: string | null;
-  type: string;
-  visibility: "public" | "private";
-  isEditorsPick: boolean;
-  isFeaturedOpinion: boolean;
-  lastSyncedAt: Date;
-}
-
 // Update visibility request
 export interface UpdateVisibilityRequest {
   visibility: "public" | "private";
