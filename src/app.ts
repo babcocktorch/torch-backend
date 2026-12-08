@@ -22,6 +22,17 @@ app.set("trust proxy", 1);
 
 // Middleware
 app.use(helmet());
+
+// This host serves JSON for the newsroom, not pages: keep it out of search
+// results. The newsroom's own sitemap lives on www.babcocktorch.com.
+app.use((req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send("User-agent: *\nDisallow: /\n");
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
