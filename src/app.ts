@@ -13,6 +13,7 @@ import publicCommunityRoutes from "./modules/communities/public.routes";
 import submissionRoutes from "./modules/submissions/submissions.routes";
 import publicSubmissionRoutes from "./modules/submissions/public.routes";
 import publicReadRoutes from "./modules/reads/public.routes";
+import webhookRoutes from "./modules/webhooks/webhooks.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
 
 const app: Application = express();
@@ -32,6 +33,10 @@ app.use((req, res, next) => {
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send("User-agent: *\nDisallow: /\n");
 });
+
+// Webhooks read their body raw to check its signature, so they are
+// mounted before the JSON parser. Server-to-server: no CORS.
+app.use("/api/v2/webhooks", webhookRoutes);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
