@@ -12,6 +12,8 @@ const envSchema = z.object({
   SANITY_DATASET: z.string().min(1),
   SANITY_API_VERSION: z.string().default("2023-05-03"),
   SANITY_TOKEN: z.string().optional(),
+  /** Secret of the Sanity webhook that triggers a sync on publish. */
+  SANITY_WEBHOOK_SECRET: z.string().optional(),
   EMAIL_SERVICE: z.string().default("smtp"),
   EMAIL_HOST: z.string().min(1),
   EMAIL_PORT: z.coerce.number().default(587),
