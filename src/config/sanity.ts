@@ -7,13 +7,15 @@ export const sanityClient = createClient({
   apiVersion: env.SANITY_API_VERSION,
   token: env.SANITY_TOKEN,
   useCdn: false,
+  // Published documents only. With a token, older API versions also
+  // return drafts, which made unpublished edits sync as separate posts.
+  perspective: "published",
 });
 
 /** Every post, for syncing visibility and editor flags into Postgres. */
 export const ARTICLES_QUERY = `
-  *[_type == "Post"] 
-  | order(_createdAt desc) 
-  [0...1000] {
+  *[_type == "Post"]
+  | order(_createdAt desc) {
     _id,
     title,
     // "Opinion" for the Opinions section, "Post" for everything else.
