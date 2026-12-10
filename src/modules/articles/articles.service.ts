@@ -57,20 +57,23 @@ export class ArticlesService {
       }
     }
 
+    // A post deleted or unpublished in Sanity leaves the admin list, with
+    // its reads, reactions and comments. If it is published again it comes
+    // back as a new, private row. Skipped when Sanity returned nothing, so
+    // an outage or a misconfigured dataset cannot empty the table.
+    let deleted = 0;
     if (sanityArticles.length > 0) {
-      const fetchedSanityIds = sanityArticles.map((a: any) => a._id);
-      await prisma.article.updateMany({
-        where: {
-          sanityId: { notIn: fetchedSanityIds },
-          visibility: "public",
-        },
-        data: { visibility: "private" },
+      const fetchedSanityIds = sanityArticles.map((a) => a._id);
+      const result = await prisma.article.deleteMany({
+        where: { sanityId: { notIn: fetchedSanityIds } },
       });
+      deleted = result.count;
     }
 
     return {
       created,
       updated,
+      deleted,
       total: sanityArticles.length,
     };
   }
