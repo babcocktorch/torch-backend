@@ -23,5 +23,6 @@ export interface UpdateVisibilityRequest {
 export interface SyncResult {
   created: number;
   updated: number;
+  deleted: number;
   total: number;
 }
